@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Read the note from the web
         run: |
-          if curl -fsS --max-time 60 -A "panelAIR-status" "https://simflightservices.com/wp-json/panelair/v1/alive" -o new.json \
+          if curl -fsS --max-time 60 -A "panelAIR/status" "https://simflightservices.com/wp-json/panelair/v1/alive" -o new.json \
              && jq -e '(.payload|type=="string") and (.sig|type=="string")' new.json > /dev/null; then
             jq -c '{payload, sig}' new.json > panelair-alive.json
             rm -f new.json
