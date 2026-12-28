@@ -1,0 +1,30 @@
+# Twice a day: read the signed "alive" note from the shop web and keep it here (panelair-alive.json).
+# The panelAIR App reads it only when it cannot reach the web: if the note is 7 days old or more (the web is gone),
+# the app keeps working for life. Nothing secret here: the note is signed by the web and the app checks the signature.
+name: alive
+on:
+  schedule:
+    - cron: '23 5,17 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  note:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the note from the web
+        run: |
+          if curl -fsS --max-time 60 -A "panelAIR-status" "https://simflightservices.com/wp-json/panelair/v1/alive" -o new.json \
+             && jq -e '(.payload|type=="string") and (.sig|type=="string")' new.json > /dev/null; then
+            jq -c '{payload, sig}' new.json > panelair-alive.json
+            rm -f new.json
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add panelair-alive.json
+            git commit -q -m "alive $(date -u +%Y-%m-%dT%H:%MZ)" && git push -q
+          else
+            rm -f new.json
+            echo "The web did not answer: the note is not updated."
+          fi
